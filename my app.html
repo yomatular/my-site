@@ -1,0 +1,240 @@
+
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>บันทึกการออกกำลังกาย</title>
+
+  <style>
+    body {
+      font-family: sans-serif;
+      background: #f0fdf4;
+      color: #1f2937;
+      padding: 20px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 12px;
+      padding: 20px;
+      max-width: 420px;
+      margin: auto;
+    }
+
+    h1 {
+      color: #15803d;
+      font-size: 24px;
+    }
+
+    label {
+      display: block;
+      margin: 12px 0;
+    }
+
+    input, select {
+      font: inherit;
+      padding: 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      width: 100%;
+      box-sizing: border-box;
+      margin-top: 5px;
+    }
+
+    button {
+      background: #15803d;
+      color: white;
+      border: 0;
+      border-radius: 8px;
+      padding: 9px 16px;
+      cursor: pointer;
+      margin: 5px 4px 5px 0;
+      font: inherit;
+    }
+
+    .reset {
+      background: #64748b;
+    }
+
+    .number {
+      color: #15803d;
+      font-size: 28px;
+      font-weight: bold;
+    }
+
+    .record {
+      background: #f0fdf4;
+      padding: 10px;
+      border-radius: 8px;
+      margin: 8px 0;
+    }
+
+    #message {
+      font-weight: bold;
+    }
+
+    footer {
+      text-align: center;
+      color: #64748b;
+      font-size: 13px;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="card">
+
+  <h1>บันทึกการออกกำลังกาย</h1>
+  <p>บันทึกกิจกรรมและติดตามเป้าหมายประจำสัปดาห์</p>
+
+  <h3>เพิ่มข้อมูลการออกกำลังกาย</h3>
+
+  <label>เลือกวัน
+    <select id="day">
+      <option>วันจันทร์</option>
+      <option>วันอังคาร</option>
+      <option>วันพุธ</option>
+      <option>วันพฤหัสบดี</option>
+      <option>วันศุกร์</option>
+      <option>วันเสาร์</option>
+      <option>วันอาทิตย์</option>
+    </select>
+  </label>
+
+  <label>ประเภทการออกกำลังกาย
+    <select id="activity">
+      <option>วิ่ง</option>
+      <option>แบดมินตัน</option>
+      <option>ว่ายน้ำ</option>
+      <option>ปั่นจักรยาน</option>
+    </select>
+  </label>
+
+  <label>จำนวนชั่วโมง
+    <input id="hours" type="number" min="0.5"
+      max="12" step="0.5" placeholder="เช่น 1.5">
+  </label>
+
+  <button id="addBtn">บันทึก</button>
+  <button id="resetBtn" class="reset">เริ่มสัปดาห์ใหม่</button>
+
+  <hr>
+
+  <h3>สรุปประจำสัปดาห์</h3>
+
+  <p>ออกกำลังกายไปแล้ว</p>
+  <div class="number" id="done">0 วัน</div>
+
+  <p>เหลืออีก</p>
+  <div class="number" id="left">4 วัน</div>
+
+  <p id="message"></p>
+
+  <hr>
+
+  <h3>ประวัติการออกกำลังกาย</h3>
+  <div id="list">ยังไม่มีข้อมูล</div>
+
+</div>
+
+<footer>
+  จัดทำโดย นายเศรษฐวิชญ์ จันทร์ทอง ชั้น 410 เลขที่ 21</footer>
+
+<script>
+  const goal = 4;
+
+  const dayEl = document.querySelector("#day");
+  const activityEl = document.querySelector("#activity");
+  const hoursEl = document.querySelector("#hours");
+  const doneEl = document.querySelector("#done");
+  const leftEl = document.querySelector("#left");
+  const listEl = document.querySelector("#list");
+  const message = document.querySelector("#message");
+
+  // ดึงข้อมูลเดิม
+  let records = JSON.parse(localStorage.getItem("exercise")) || [];
+
+  // แสดงข้อมูล
+  function show() {
+
+    // นับจำนวนวันที่ออกกำลังกาย
+    const done = new Set(records.map(item => item.day)).size;
+
+    doneEl.textContent = done + " วัน";
+    leftEl.textContent = Math.max(0, goal - done) + " วัน";
+
+    if (done >= goal) {
+      message.textContent = "ยอดเยี่ยม! คุณทำครบเป้าหมายแล้ว";
+    } else {
+      message.textContent = "อีก " + (goal - done) +
+        " วันจะครบเป้าหมาย";
+    }
+
+    // แสดงประวัติ
+    if (records.length === 0) {
+      listEl.textContent = "ยังไม่มีข้อมูล";
+    } else {
+      listEl.innerHTML = "";
+
+      records.forEach(function(item) {
+        const div = document.createElement("div");
+        div.className = "record";
+        div.textContent = item.day + " | " +
+          item.activity + " | " + item.hours + " ชั่วโมง";
+        listEl.appendChild(div);
+      });
+    }
+  }
+
+  show();
+
+  // บันทึกข้อมูล
+  document.querySelector("#addBtn").addEventListener("click", function() {
+
+    const day = dayEl.value;
+    const activity = activityEl.value;
+    const hours = Number(hoursEl.value);
+
+    if (hoursEl.value === "" || hours <= 0 || hours > 12) {
+      message.textContent = "กรุณากรอกชั่วโมงให้ถูกต้อง (มากกว่า 0 ถึง 12)";
+      return;
+    }
+
+    // ตรวจสอบว่าเคยบันทึกวันนี้หรือยัง
+    const exists = records.some(item => item.day === day);
+
+    if (exists) {
+      message.textContent = "คุณบันทึกวันนี้ไปแล้ว";
+      return;
+    }
+
+    records.push({
+      day: day,
+      activity: activity,
+      hours: hours
+    });
+
+    localStorage.setItem("exercise", JSON.stringify(records));
+
+    hoursEl.value = "";
+
+    show();
+  });
+
+  // เริ่มสัปดาห์ใหม่
+  document.querySelector("#resetBtn").addEventListener("click", function() {
+
+    records = [];
+
+    localStorage.removeItem("exercise");
+
+    show();
+  });
+
+</script>
+
+</body>
+</html>
